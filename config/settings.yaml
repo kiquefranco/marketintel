@@ -724,6 +724,8 @@ briefing:
       - "davidreis@miami.edu"          # David — added 2026-09-08
       - "bneuburger@med.miami.edu"     # Bri — added 2026-09-08 (med.miami.edu domain)
       - "afa138@med.miami.edu"         # Ahmed — added 2026-10-08 (med.miami.edu domain)
+      - "gme64@miami.edu"           # Guido — added 2026-12-15
+      - "kjs339@miami.edu"          # Kathryn — added 2026-12-15
       # CJ (cjvonherrath) removed 2026-09-04 at the user's request. Profile also set
       # active:false in profiles.yaml; address kept here in comment only for restore.
     test:                               # test sends — the S&T testing group (not leadership)
@@ -742,6 +744,8 @@ briefing:
     - "davidreis@miami.edu"
     - "bneuburger@med.miami.edu"
     - "afa138@med.miami.edu"
+    - "gme64@miami.edu"
+    - "kjs339@miami.edu"
 
   # --- Prioritization comparison email (added 2026-09-08) ---
   # A DIAGNOSTIC for the people who tune the scoring, not a briefing: one email showing
