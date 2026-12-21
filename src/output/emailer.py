@@ -2,6 +2,7 @@
 from __future__ import annotations
 import smtplib
 from datetime import datetime
+from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import parsedate_to_datetime
@@ -560,12 +561,30 @@ def render_quiet_html(date_str: str, org_name: str, lookback_hours: int,
     return "".join(parts)
 
 
-def send(body: str, subject: str, smtp_cfg: dict, subtype: str = "html"):
-    msg = MIMEMultipart("alternative")
+def send(body: str, subject: str, smtp_cfg: dict, subtype: str = "html",
+         attachments: list[tuple[str, bytes]] | None = None):
+    """Send one email. `attachments` is a list of (filename, raw bytes) pairs.
+
+    With no attachments the structure is unchanged from before: a single
+    multipart/alternative carrying the body. With attachments the body is nested
+    inside a multipart/mixed, because a binary part in an "alternative" container
+    tells the client it is an interchangeable rendering of the body and some
+    clients then hide it.
+    """
+    inner = MIMEMultipart("alternative")
+    inner.attach(MIMEText(body, subtype))
+    if attachments:
+        msg = MIMEMultipart("mixed")
+        msg.attach(inner)
+        for filename, raw in attachments:
+            part = MIMEApplication(raw)
+            part.add_header("Content-Disposition", "attachment", filename=filename)
+            msg.attach(part)
+    else:
+        msg = inner
     msg["Subject"] = subject
     msg["From"] = smtp_cfg["from"]
     msg["To"] = ", ".join(smtp_cfg["to"])
-    msg.attach(MIMEText(body, subtype))
     with smtplib.SMTP(smtp_cfg["host"], int(smtp_cfg["port"])) as server:
         server.starttls()
         server.login(smtp_cfg["user"], smtp_cfg["password"])

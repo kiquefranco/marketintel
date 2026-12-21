@@ -1,0 +1,51 @@
+name: Daily Story File
+
+# The scored-story export for the Accenture FWD engineers while they close scoring
+# gaps against our output. Deliberately separate from daily-briefing.yml: it is
+# temporary, it only reads the database, and a failure here must never touch the
+# briefing. Turn it off with briefing.story_file.enabled in config/settings.yaml,
+# or by disabling this workflow.
+
+on:
+  schedule:
+    # 14:20 UTC = 9:20 AM EST, weekdays. After the daily briefing has run and
+    # committed the database, so the day's stories are all present.
+    - cron: "20 14 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: story-file
+  cancel-in-progress: false
+
+jobs:
+  story-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build and send the story file
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+        run: python scripts/export_story_file.py
+
+      - name: Upload the story file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: story-file-${{ github.run_id }}
+          path: data/story_files/
+          if-no-files-found: ignore

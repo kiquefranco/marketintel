@@ -770,6 +770,26 @@ briefing:
       - "gme64@miami.edu"          # Guido — added 2026-12-21
       - "kjs339@miami.edu"         # Kathryn — added 2026-12-21
 
+  # --- Story file export (added 2026-12-21) ---
+  # A DAILY Excel of every story we ingested and scored that day, both lenses,
+  # for the Accenture FWD engineers closing scoring gaps against our output. They score
+  # the same article pool, so the file must carry the WHOLE pool including everything
+  # below our bars — a briefed-only file hides exactly the disagreements they need.
+  # Temporary ("while we compare"), hence a standalone script and workflow
+  # (scripts/export_story_file.py, .github/workflows/story-file.yml) rather than
+  # anything wired into the daily run. Set enabled: false to stop it.
+  # days: 1 == today only. A 7-day window ran to 638 rows, too long to work through.
+  story_file:
+    enabled: true
+    days: 1
+    profile: "Ambulatory-Rafic"     # group representative for the ambulatory column
+    subject_prefix: "Story file"
+    recipients:
+      - "wef28@miami.edu"          # Kique
+      - "psharma@miami.edu"        # Pranav
+      - "gme64@miami.edu"          # Guido
+      - "kjs339@miami.edu"         # Kathryn
+
   # Deterministic score FLOORS applied after LLM scoring (src/prioritize/scoring.forced_floor,
   # applied in run_briefing.prioritize). A rule fires when a SINGLE sentence of the article
   # (title + summary) contains at least one term from EVERY group in same_sentence_all (OR
