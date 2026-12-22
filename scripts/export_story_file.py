@@ -7,9 +7,9 @@ pool, including everything below our bars. A file of briefed stories only would
 let them tune to agree with us on the easy cases while every disagreement stays
 invisible.
 
-Weekly by default and temporary by design ("while we compare"), so this is a
-standalone script on its own workflow rather than anything wired into
-run_briefing.py — the daily briefing cannot be broken by it.
+Daily and temporary by design ("while we compare"), so this is a standalone
+script rather than anything wired into run_briefing.py. It is triggered by the
+story-file job in daily-briefing.yml, after the briefing has succeeded.
 
 Columns, one row per article:
   date ingested, area, source, headline, strategy score, strategy band,
@@ -75,7 +75,8 @@ def collect(con, days: int, bcfg: dict, profile: str) -> list[list]:
     bar = float(bcfg.get("select_threshold", 80))
     floors = bcfg.get("secondary_floor_by_area") or {}
     default_floor = float(bcfg.get("secondary_floor", 70))
-    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    # Inclusive of today, so days=1 is today only (days=7 is today plus the prior six).
+    since = (datetime.now(timezone.utc) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
 
     rows = con.execute("""
         SELECT substr(a.fetched, 1, 10), a.area, a.source, a.title,
@@ -132,7 +133,7 @@ def body_html(rows: list[list], window: str, days: int) -> str:
     scored = sum(1 for r in rows if r[6] is not None)
     briefed = sum(1 for r in rows if r[8] == "Yes")
     return (
-        f"<p>Story file for {window} ({days} days).</p>"
+        f"<p>Story file for {window} ({days} day{'' if days == 1 else 's'}).</p>"
         f"<p>{len(rows)} stories ingested and scored by the strategy lens, "
         f"{scored} of them also scored by the ambulatory lens, "
         f"{briefed} stamped as briefed.</p>"
@@ -164,8 +165,8 @@ def main() -> int:
     recipients = list(scfg.get("recipients") or [])
 
     end = datetime.now(timezone.utc).date()
-    start = end - timedelta(days=days)
-    window = f"{start.isoformat()} to {end.isoformat()}"
+    start = end - timedelta(days=days - 1)
+    window = end.isoformat() if days == 1 else f"{start.isoformat()} to {end.isoformat()}"
     out = args.out or (config.DATA_DIR / "story_files" /
                        f"story_file_{end.isoformat()}.xlsx")
 

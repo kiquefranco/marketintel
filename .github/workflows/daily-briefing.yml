@@ -25,6 +25,8 @@ concurrency:
 jobs:
   briefing:
     runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.guard.outputs.should_run }}
     steps:
       - uses: actions/checkout@v4
 
@@ -97,3 +99,37 @@ jobs:
           name: briefing-${{ github.run_id }}
           path: data/briefings/
           if-no-files-found: ignore
+
+  # Scored-story Excel for the scoring comparison (temporary; switch off with
+  # briefing.story_file.enabled in config/settings.yaml). Runs only after a briefing
+  # that really ran and succeeded, so guard-skipped dispatches never resend it.
+  story-file:
+    needs: briefing
+    if: needs.briefing.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    # Must stay true: a failure here would mark the whole run failed, the guard would
+    # see no success today, and the next dispatch would run the briefing again.
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      # ref: main, not the default commit: the briefing job has just pushed today's
+      # database, and the default checkout would get the version from before it.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build and send the story file
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+        run: python scripts/export_story_file.py

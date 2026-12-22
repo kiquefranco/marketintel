@@ -1,16 +1,11 @@
-name: Daily Story File
+name: Daily Story File (manual)
 
 # The scored-story export for the Accenture FWD engineers while they close scoring
-# gaps against our output. Deliberately separate from daily-briefing.yml: it is
-# temporary, it only reads the database, and a failure here must never touch the
-# briefing. Turn it off with briefing.story_file.enabled in config/settings.yaml,
-# or by disabling this workflow.
+# gaps against our output. MANUAL RESEND ONLY: the daily send is the story-file job
+# in daily-briefing.yml. This file had its own schedule until 2026-12-22, but
+# GitHub's scheduler was starting runs about seven hours late.
 
 on:
-  schedule:
-    # 14:20 UTC = 9:20 AM EST, weekdays. After the daily briefing has run and
-    # committed the database, so the day's stories are all present.
-    - cron: "20 14 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
